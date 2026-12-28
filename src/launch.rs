@@ -61,6 +61,11 @@ pub fn launch_game(
     instances: &Vec<Instance>,
     cfg: &PartyConfig,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    println!("Running launch_game function");
+    println!("{}", input_devices[0].path);
+    println!("{}", input_devices[1].path);
+
+
     let new_cmds = launch_cmds(h, input_devices, instances, cfg)?;
     print_launch_cmds(&new_cmds);
 

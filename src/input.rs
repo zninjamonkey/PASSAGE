@@ -62,10 +62,10 @@ impl InputDevice {
     }
     pub fn fancyname(&self) -> &str {
         match self.dev.input_id().vendor() {
-            0x045e => "Xbox Controller",
-            0x054c => "PS Controller",
-            0x057e => "NT Pro Controller",
-            0x28de => "Steam Input",
+            // 0x045e => "Xbox Controller",
+            // 0x054c => "PS Controller",
+            // 0x057e => "NT Pro Controller",
+            // 0x28de => "Steam Input",
             _ => self.name(),
         }
     }
@@ -190,6 +190,57 @@ pub fn scan_input_devices(filter: &PadFilterType) -> Vec<InputDevice> {
     pads.sort_by_key(|pad| pad.path().to_string());
     pads
 }
+
+pub fn input_device_from_path(path: String) -> Vec<InputDevice> {
+    let mut pads: Vec<InputDevice> = Vec::new();
+    for dev in evdev::enumerate() {
+        let enabled = true;
+
+        let device_type = if dev
+            .1
+            .supported_keys()
+            .map_or(false, |keys| keys.contains(KeyCode::BTN_SOUTH))
+        {
+            DeviceType::Gamepad
+        } else if dev
+            .1
+            .supported_keys()
+            .map_or(false, |keys| keys.contains(KeyCode::BTN_LEFT))
+        {
+            DeviceType::Mouse
+        } else if dev
+            .1
+            .supported_keys()
+            .map_or(false, |keys| keys.contains(KeyCode::KEY_SPACE))
+        {
+            DeviceType::Keyboard
+        } else {
+            DeviceType::Other
+        };
+
+        if device_type != DeviceType::Other {
+            if dev.1.set_nonblocking(true).is_err() {
+                println!(
+                    "[partydeck] evdev: Failed to set non-blocking mode for {}",
+                    dev.0.display()
+                );
+                continue;
+            }
+            if dev.0.to_str().unwrap().to_string() == path {
+                pads.push(InputDevice {
+                    path: dev.0.to_str().unwrap().to_string(),
+                    dev: dev.1,
+                    enabled,
+                    device_type,
+                    has_button_held: false,
+                });
+            }
+        }
+    }
+    pads.sort_by_key(|pad| pad.path().to_string());
+    pads
+}
+
 
 // Resolve /dev/hidraw* nodes that share an HID parent with the given evdev path.
 // /sys/class/input/eventN -> .../HID/input/inputN/eventN, so two `device` hops

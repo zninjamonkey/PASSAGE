@@ -13,6 +13,7 @@ use std::path::PathBuf;
 
 use crate::app::*;
 use crate::handler::Handler;
+use crate::input::{DeviceInfo, input_device_from_path};
 use crate::monitor::{get_monitors_errorless, get_x11_dpi_scale};
 use crate::paths::PATH_PARTY;
 use crate::profiles::remove_guest_profiles;
@@ -41,6 +42,18 @@ struct Cli {
     /// Launch PartyDeck inside of a KWin session
     #[arg(long)]
     kwin: bool,
+
+    /// Launch PartyDeck without gui
+    #[arg(long)]
+    headless: bool,
+
+    /// Choose the player 1 controller device for headless mode 
+    #[arg(long, value_name = "headless_p1_device")]
+    headless_p1_device: Option<String>,
+
+    /// Choose the player 2 controller device for headless mode 
+    #[arg(long, value_name = "headless_p2_device")]
+    headless_p2_device: Option<String>,
 }
 
 /// Resolve a handler from CLI input: either a handler.json path, a handler directory, 
@@ -88,6 +101,41 @@ fn main() -> eframe::Result {
             monitor.width(),
             monitor.height()
         );
+    }
+
+    if cli.headless {
+        println!("Launching In Headless Mode");
+        println!("");
+
+        let headless_handler = if let Some(spec) = &cli.handler {
+            let handler = resolve_handler(spec).unwrap_or_else(|err| {
+                eprintln!("[partydeck] {err}");
+                std::process::exit(1);
+            });
+            Some(handler)
+        } else {
+            None
+        };
+
+        if let Some(handler) = &headless_handler {
+            println!("{}", handler.name);
+        } else {
+            println!("No handler specified");
+        }
+
+        let dev1_path = if let Some(path) = &cli.headless_p1_device {
+            println!("{}", path);
+            Some(path)
+        } else {
+            println!("No headless device 1 specified");
+            None
+        };
+
+        let device1 = input_device_from_path(dev1_path.cloned().unwrap_or_default());
+
+        let dev_info: Vec<DeviceInfo> = device1.iter().map(|p| p.info()).collect();
+
+        // let device1 = input_device_from_path()
     }
 
     if cli.kwin {
