@@ -13,8 +13,10 @@ use std::path::PathBuf;
 
 use crate::app::*;
 use crate::handler::Handler;
-use crate::input::{DeviceInfo, input_device_from_path};
+use crate::input::{DeviceInfo, input_device_from_path, scan_input_devices};
+use crate::instance::{Instance, set_instance_names, set_instance_resolutions};
 use crate::monitor::{get_monitors_errorless, get_x11_dpi_scale};
+use crate::app::config::*;
 use crate::paths::PATH_PARTY;
 use crate::profiles::remove_guest_profiles;
 use crate::util::*;
@@ -54,6 +56,12 @@ struct Cli {
     /// Choose the player 2 controller device for headless mode 
     #[arg(long, value_name = "headless_p2_device")]
     headless_p2_device: Option<String>,
+
+    #[arg(long, value_name = "headless_p1_profile")]
+    headless_p1_profile: Option<String>,
+
+    #[arg(long, value_name = "headless_p2_profile")]
+    headless_p2_profile: Option<String>,
 }
 
 /// Resolve a handler from CLI input: either a handler.json path, a handler directory, 
@@ -131,11 +139,50 @@ fn main() -> eframe::Result {
             None
         };
 
-        let device1 = input_device_from_path(dev1_path.cloned().unwrap_or_default());
+        let input_devices = scan_input_devices(&PadFilterType::All);
+        let dev_infos: Vec<DeviceInfo> = input_devices.iter().map(|p| p.info()).collect();
 
-        let dev_info: Vec<DeviceInfo> = device1.iter().map(|p| p.info()).collect();
+        // this is an artifact from my stupidity
+        // let device1 = input_device_from_path(dev1_path.cloned().unwrap_or_default());
 
-        // let device1 = input_device_from_path()
+        let instances : Vec<Instance> = Vec::new();
+
+        let options = load_cfg();
+        let cfg = options.with_overrides(&headless_handler.unwrap().overrides);
+
+
+        set_instance_resolutions(&mut instances, &self.monitors[0], &cfg);
+        set_instance_names(&mut self.instances);
+
+
+
+        // Some(inst) => {
+        //     // Add the device in the instance only if it's not already there
+        //     if !self.is_device_in_instance(inst, i) {
+        //         self.instance_add_dev = None;
+        //         self.instances[inst].devices.push(i);
+        //     } else {
+        //         continue;
+        //     }
+        // }
+        // None => {
+        //     self.instances.push(Instance {
+        //         devices: vec![i],
+        //         profname: String::new(),
+        //         profile: None,
+        //         monitor: 0,
+        //         width: 0,
+        //         height: 0,
+        //     });
+        // }
+        
+
+        // if let Err(err) = launch_game(&headless_handler, &dev_infos, &instances, &cfg) {
+        //     println!("[partydeck] Error launching instances: {}", err);
+        //     msg("Launch Error", &format!("{err}"));
+        // }
+
+
     }
 
     if cli.kwin {

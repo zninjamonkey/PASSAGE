@@ -61,13 +61,14 @@ impl InputDevice {
         }
     }
     pub fn fancyname(&self) -> &str {
-        match self.dev.input_id().vendor() {
+        // match self.dev.input_id().vendor() {
             // 0x045e => "Xbox Controller",
             // 0x054c => "PS Controller",
             // 0x057e => "NT Pro Controller",
             // 0x28de => "Steam Input",
-            _ => self.name(),
-        }
+            // _ => self.name(),
+        // }
+        self.name()
     }
     pub fn path(&self) -> &str {
         &self.path
