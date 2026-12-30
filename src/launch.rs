@@ -61,21 +61,21 @@ pub fn launch_game(
     instances: &Vec<Instance>,
     cfg: &PartyConfig,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    println!("Running launch_game function");
-    println!("{}", input_devices[0].path);
-    println!("{}", input_devices[1].path);
+    // println!("Running launch_game function");
+    // println!("{}", input_devices[0].path);
+    // println!("{}", input_devices[1].path);
 
-    println!("{}", instances[0].profname);
-    println!("{}", instances[0].devices[0]);
-    println!("{}", instances[0].width);
-    println!("{}", instances[0].height);
-    println!("{}", instances[0].monitor);
+    // println!("{}", instances[0].profname);
+    // println!("{}", instances[0].devices[0]);
+    // println!("{}", instances[0].width);
+    // println!("{}", instances[0].height);
+    // println!("{}", instances[0].monitor);
 
-    println!("{}", instances[1].profname);
-    println!("{}", instances[1].devices[0]);
-    println!("{}", instances[1].width);
-    println!("{}", instances[1].height);
-    println!("{}", instances[1].monitor);
+    // println!("{}", instances[1].profname);
+    // println!("{}", instances[1].devices[0]);
+    // println!("{}", instances[1].width);
+    // println!("{}", instances[1].height);
+    // println!("{}", instances[1].monitor);
 
 
     let new_cmds = launch_cmds(h, input_devices, instances, cfg)?;
