@@ -15,6 +15,7 @@ use crate::app::*;
 use crate::handler::Handler;
 use crate::input::{DeviceInfo, input_device_from_path, scan_input_devices};
 use crate::instance::{Instance, set_instance_names, set_instance_resolutions};
+use crate::launch::{launch_game, setup_profiles};
 use crate::monitor::{get_monitors_errorless, get_x11_dpi_scale};
 use crate::app::config::*;
 use crate::paths::PATH_PARTY;
@@ -115,7 +116,10 @@ fn main() -> eframe::Result {
         println!("Launching In Headless Mode");
         println!("");
 
-        let headless_handler = if let Some(spec) = &cli.handler {
+        remove_guest_profiles().unwrap();
+        clear_tmp().unwrap();
+
+        let some_headless_handler = if let Some(spec) = &cli.handler {
             let handler = resolve_handler(spec).unwrap_or_else(|err| {
                 eprintln!("[partydeck] {err}");
                 std::process::exit(1);
@@ -125,62 +129,88 @@ fn main() -> eframe::Result {
             None
         };
 
-        if let Some(handler) = &headless_handler {
+        
+        let headless_handler: Handler;
+        if let Some(handler) = &some_headless_handler {
             println!("{}", handler.name);
+            headless_handler = handler.clone();
         } else {
             println!("No handler specified");
+            std::process::exit(1);
         }
+
+        let mut total_devices: usize = 0;
 
         let dev1_path = if let Some(path) = &cli.headless_p1_device {
             println!("{}", path);
+            total_devices += 1;
             Some(path)
         } else {
             println!("No headless device 1 specified");
+            std::process::exit(1);
+        };
+
+        let dev2_path = if let Some(path) = &cli.headless_p2_device {
+            println!("{}", path);
+            total_devices += 1;
+            Some(path)
+        } else {
+            println!("No headless device 2 specified");
             None
         };
+
 
         let input_devices = scan_input_devices(&PadFilterType::All);
         let dev_infos: Vec<DeviceInfo> = input_devices.iter().map(|p| p.info()).collect();
 
+        let mut device_nums: Vec<usize> = vec![];
+        for (i, device) in dev_infos.iter().enumerate() {
+            if device.path == *dev1_path.unwrap() {
+                device_nums.push(i);
+            }
+            if let Some(p2) = dev2_path {
+                if device.path == *p2 {
+                    device_nums.push(i);
+                }
+            }
+        }
+
         // this is an artifact from my stupidity
         // let device1 = input_device_from_path(dev1_path.cloned().unwrap_or_default());
 
-        let instances : Vec<Instance> = Vec::new();
+        let mut instances : Vec<Instance> = Vec::new();
+
+        for i in 0..total_devices{
+
+
+            instances.push(Instance {
+                devices: vec![device_nums[i]],
+                profname: String::new(),
+                profile: None,
+                monitor: 0,
+                width: 0,
+                height: 0,
+            });
+        }
 
         let options = load_cfg();
-        let cfg = options.with_overrides(&headless_handler.unwrap().overrides);
+        let cfg = options.with_overrides(&headless_handler.overrides);
 
+        let monitors = get_monitors_errorless();
 
-        set_instance_resolutions(&mut instances, &self.monitors[0], &cfg);
-        set_instance_names(&mut self.instances);
+        set_instance_resolutions(&mut instances, &monitors[0], &cfg);
+        set_instance_names(&mut instances);
 
-
-
-        // Some(inst) => {
-        //     // Add the device in the instance only if it's not already there
-        //     if !self.is_device_in_instance(inst, i) {
-        //         self.instance_add_dev = None;
-        //         self.instances[inst].devices.push(i);
-        //     } else {
-        //         continue;
-        //     }
-        // }
-        // None => {
-        //     self.instances.push(Instance {
-        //         devices: vec![i],
-        //         profname: String::new(),
-        //         profile: None,
-        //         monitor: 0,
-        //         width: 0,
-        //         height: 0,
-        //     });
-        // }
         
+        if let Err(err) = setup_profiles(&headless_handler, &instances) {
+            println!("[partydeck] Error mounting game directories: {}", err);
+            msg("Failed mounting game directories", &format!("{err}"));
+        }
 
-        // if let Err(err) = launch_game(&headless_handler, &dev_infos, &instances, &cfg) {
-        //     println!("[partydeck] Error launching instances: {}", err);
-        //     msg("Launch Error", &format!("{err}"));
-        // }
+        if let Err(err) = launch_game(&headless_handler, &dev_infos, &instances, &cfg) {
+            println!("[partydeck] Error launching instances: {}", err);
+            msg("Launch Error", &format!("{err}"));
+        }
 
 
     }
