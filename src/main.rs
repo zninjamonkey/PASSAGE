@@ -15,7 +15,7 @@ use crate::app::*;
 use crate::handler::Handler;
 use crate::input::{DeviceInfo, input_device_from_path, scan_input_devices};
 use crate::instance::{Instance, set_instance_names, set_instance_resolutions};
-use crate::launch::{launch_game, setup_profiles};
+use crate::launch::{fuse_overlayfs_mount_gamedirs, launch_game, setup_profiles};
 use crate::monitor::{get_monitors_errorless, get_x11_dpi_scale};
 use crate::app::config::*;
 use crate::paths::PATH_PARTY;
@@ -207,11 +207,39 @@ fn main() -> eframe::Result {
             msg("Failed mounting game directories", &format!("{err}"));
         }
 
+        if headless_handler.is_saved_handler()
+            && !cfg.disable_mount_gamedirs
+            && cfg.profile_unique_dirs
+            && let Err(err) = fuse_overlayfs_mount_gamedirs(&headless_handler, &instances)
+        {
+            println!("[partydeck] Error mounting game directories: {}", err);
+            msg("Failed mounting game directories", &format!("{err}"));
+        }
+
         if let Err(err) = launch_game(&headless_handler, &dev_infos, &instances, &cfg) {
             println!("[partydeck] Error launching instances: {}", err);
             msg("Launch Error", &format!("{err}"));
         }
 
+        // I believe this part runs after the game finishes. Clean up and stuff
+
+        if cfg.enable_kwin_script {
+            if let Err(err) = kwin_dbus_unload_script() {
+                println!("[partydeck] Error unloading KWin script: {}", err);
+                msg("Failed unloading KWin script", &format!("{err}"));
+            }
+        }
+        if let Err(err) = remove_guest_profiles() {
+            println!("[partydeck] Error removing guest profiles: {}", err);
+            msg("Failed removing guest profiles", &format!("{err}"));
+        }
+        if let Err(err) = clear_tmp() {
+            println!("[partydeck] Error removing tmp directory: {}", err);
+            msg("Failed removing tmp directory", &format!("{err}"));
+        }
+
+        println!("Headless launch finished, closing.");
+        std::process::exit(0);
 
     }
 
