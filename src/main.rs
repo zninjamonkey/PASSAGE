@@ -128,7 +128,6 @@ fn main() -> eframe::Result {
         } else {
             None
         };
-
         
         let headless_handler: Handler;
         if let Some(handler) = &some_headless_handler {
@@ -159,6 +158,20 @@ fn main() -> eframe::Result {
             None
         };
 
+        let profile1 = if let Some(profile) = cli.headless_p1_profile {
+            Some(profile)
+        } else {
+            println!("No p1 profile specified");
+            None
+        };
+
+        let profile2 = if let Some(profile) = cli.headless_p2_profile {
+            Some(profile)
+        } else {
+            println!("No p2 profile specified");
+            None
+        };
+
 
         let input_devices = scan_input_devices(&PadFilterType::All);
         let dev_infos: Vec<DeviceInfo> = input_devices.iter().map(|p| p.info()).collect();
@@ -181,12 +194,19 @@ fn main() -> eframe::Result {
         let mut instances : Vec<Instance> = Vec::new();
 
         for i in 0..total_devices{
-
+            let dev_profile: Option<String>;
+            if i == 0 {
+                dev_profile = profile1.clone();
+            } else if i == 1 {
+                dev_profile = profile2.clone();
+            } else {
+                dev_profile = None;
+            }
 
             instances.push(Instance {
                 devices: vec![device_nums[i]],
                 profname: String::new(),
-                profile: None,
+                profile: dev_profile,
                 monitor: 0,
                 width: 0,
                 height: 0,
@@ -201,7 +221,6 @@ fn main() -> eframe::Result {
         set_instance_resolutions(&mut instances, &monitors[0], &cfg);
         set_instance_names(&mut instances);
 
-        
         if let Err(err) = setup_profiles(&headless_handler, &instances) {
             println!("[partydeck] Error mounting game directories: {}", err);
             msg("Failed mounting game directories", &format!("{err}"));
